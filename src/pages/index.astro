@@ -30,12 +30,63 @@ const assets: Asset[] = sortByLastInspection(
     {assets.length === 0 ? (
       <EmptyState text="No assets are being monitored right now." />
     ) : (
-      <div
-        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
-        data-testid="assets-grid"
-      >
-        {assets.map((asset) => <AssetCard asset={asset} />)}
-      </div>
+      <>
+        <div class="mb-6">
+          <label for="asset-sort" class="block text-sm font-medium text-slate-200 mb-2">Sort assets by</label>
+          <select
+            id="asset-sort"
+            data-testid="asset-sort"
+            class="w-full sm:w-auto rounded-lg bg-slate-900 border border-slate-700 text-slate-100 p-3 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+            disabled
+          >
+            <option value="inspection-newest">Last inspection (newest first)</option>
+            <option value="inspection-oldest">Last inspection (oldest first)</option>
+            <option value="name-asc">Name (A–Z)</option>
+            <option value="name-desc">Name (Z–A)</option>
+            <option value="availability-lowest">Availability (lowest first)</option>
+          </select>
+        </div>
+        <div
+          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+          data-testid="assets-grid"
+        >
+          {assets.map((asset) => <AssetCard asset={asset} />)}
+        </div>
+      </>
     )}
   </div>
 </Layout>
+
+<script>
+  import { sortAssets } from '../lib/assets';
+
+  const sortControl = document.querySelector<HTMLSelectElement>('[data-testid="asset-sort"]');
+  const grid = document.querySelector<HTMLElement>('[data-testid="assets-grid"]');
+
+  if (sortControl && grid) {
+    const cards = Array.from(grid.querySelectorAll<HTMLElement>('[data-testid="asset-card"]'));
+    const sortableCards = cards.map((element) => {
+      const { name, lastInspection, availability } = element.dataset;
+      if (name === undefined || lastInspection === undefined || availability === undefined || availability.trim() === '' || !Number.isFinite(Number(availability))) {
+        throw new Error('Asset card is missing valid sorting data.');
+      }
+      return { name, lastInspection, availability: Number(availability), element };
+    });
+
+    sortControl.disabled = false;
+    sortControl.addEventListener('change', () => {
+      const sort = sortControl.value;
+      switch (sort) {
+        case 'inspection-newest':
+        case 'inspection-oldest':
+        case 'name-asc':
+        case 'name-desc':
+        case 'availability-lowest':
+          grid.append(...sortAssets(sortableCards, sort).map((card) => card.element));
+          break;
+        default:
+          console.error(`Unknown asset sort: ${sort}`);
+      }
+    });
+  }
+</script>

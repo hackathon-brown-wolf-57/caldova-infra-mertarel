@@ -17,6 +17,9 @@ const { asset } = Astro.props;
     data-asset-id={asset.slug}
     data-type={asset.type}
     data-status={asset.status}
+    data-name={asset.name}
+    data-last-inspection={asset.lastInspection}
+    data-availability={asset.availability}
 >
     <div class="p-6">
         <h3

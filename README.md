@@ -42,6 +42,8 @@ npm run dev
 - **Assets** are files, not database rows: one Markdown file per asset in `src/content/assets/`, with frontmatter (`name`, `type`, `location`, `status`, `vital`, `availability`, `commissioned`, `lastInspection`, `summary`) and a Markdown body. The schema lives in `src/content.config.ts`; the allowed asset types and statuses live in `src/types/asset.ts`.
 - **Fault reports** are the only relational data: the `fault_reports` table (`db/schema.ts`) stores each report — a logical `assetId` reference, the reporter's `reporterName` and `reporterEmail`, a `category`, a `description`, and an optional `reference` to where exactly the fault is. There is no authentication; the reporter supplies their details directly on the form.
 
+On the home page, assets default to newest inspection first. With JavaScript enabled, operators can also sort by name, inspection date, or lowest availability.
+
 ## Project structure
 
 - `src/content/assets/` — monitored assets (Markdown + frontmatter)

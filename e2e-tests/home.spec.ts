@@ -28,6 +28,55 @@ test.describe('Monitored assets listing', () => {
         await expect(page.getByTestId('fault-form')).toBeVisible();
     });
 
+    test('sorts asset names in both directions', async ({ page }) => {
+        await page.goto('/');
+        const sort = page.getByTestId('asset-sort');
+        const names = page.getByTestId('asset-title');
+        const ascending = (await names.allTextContents())
+            .map((name) => name.trim())
+            .sort((a, b) => a.localeCompare(b, 'en'));
+
+        await expect(sort).toHaveAccessibleName('Sort assets by');
+        await expect(page.getByText('Sort assets by', { exact: true })).toBeVisible();
+        await expect(sort).toBeEnabled();
+        await sort.selectOption('name-desc');
+        await expect(names).toHaveText([...ascending].reverse());
+        await sort.selectOption('name-asc');
+        await expect(names).toHaveText(ascending);
+    });
+
+    test('sorts inspection dates oldest first and restores the default newest order', async ({ page }) => {
+        await page.goto('/');
+        const sort = page.getByTestId('asset-sort');
+        const cards = page.getByTestId('asset-card');
+        const dates = (): Promise<string[]> => cards.evaluateAll((elements) =>
+            elements.map((element) => element.getAttribute('data-last-inspection') ?? ''),
+        );
+        const newestFirst = (await dates()).sort().reverse();
+
+        await expect(sort).toBeEnabled();
+        await expect(sort).toHaveValue('inspection-newest');
+        await expect.poll(dates).toEqual(newestFirst);
+        await sort.selectOption('inspection-oldest');
+        await expect.poll(dates).toEqual([...newestFirst].reverse());
+        await sort.selectOption('inspection-newest');
+        await expect.poll(dates).toEqual(newestFirst);
+    });
+
+    test('sorts availability from lowest to highest', async ({ page }) => {
+        await page.goto('/');
+        const sort = page.getByTestId('asset-sort');
+        const cards = page.getByTestId('asset-card');
+        const availability = (): Promise<number[]> => cards.evaluateAll((elements) =>
+            elements.map((element) => Number(element.getAttribute('data-availability'))),
+        );
+        const lowestFirst = (await availability()).sort((a, b) => a - b);
+
+        await expect(sort).toBeEnabled();
+        await sort.selectOption('availability-lowest');
+        await expect.poll(availability).toEqual(lowestFirst);
+    });
+
     for (const { name, location } of [
         { name: 'Noordhaven Tunnel', location: 'Rotterdam, Zuid-Holland' },
         { name: 'Spoorhaven Lift Bridge', location: 'Leiden, Zuid-Holland' },

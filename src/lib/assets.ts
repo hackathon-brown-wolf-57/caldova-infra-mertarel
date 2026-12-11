@@ -10,11 +10,37 @@ import type { Asset, AssetStatus } from '../types/asset';
 /** Tag colour used to render an asset status. */
 export type StatusColor = 'green' | 'amber' | 'slate' | 'red';
 
+export type AssetSort =
+    | 'inspection-newest'
+    | 'inspection-oldest'
+    | 'name-asc'
+    | 'name-desc'
+    | 'availability-lowest';
+
+/** Return a sorted copy, preserving the input order when values are equal. */
+export function sortAssets<T extends Pick<Asset, 'name' | 'lastInspection' | 'availability'>>(
+    assets: T[],
+    sort: AssetSort,
+): T[] {
+    return [...assets].sort((a, b) => {
+        switch (sort) {
+            case 'name-asc':
+                return a.name.localeCompare(b.name, 'en');
+            case 'name-desc':
+                return b.name.localeCompare(a.name, 'en');
+            case 'inspection-newest':
+                return new Date(b.lastInspection).getTime() - new Date(a.lastInspection).getTime();
+            case 'inspection-oldest':
+                return new Date(a.lastInspection).getTime() - new Date(b.lastInspection).getTime();
+            case 'availability-lowest':
+                return a.availability - b.availability;
+        }
+    });
+}
+
 /** Return assets sorted by last inspection date, newest first (does not mutate input). */
 export function sortByLastInspection(assets: Asset[]): Asset[] {
-    return [...assets].sort(
-        (a, b) => new Date(b.lastInspection).getTime() - new Date(a.lastInspection).getTime(),
-    );
+    return sortAssets(assets, 'inspection-newest');
 }
 
 /**
